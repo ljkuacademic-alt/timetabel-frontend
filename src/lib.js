@@ -1,11 +1,13 @@
-export const SLOTS = ['9:50 - 10:40', '10:45 - 11:35', '11:40 - 12:30', '1:30 - 2:20', '2:25 - 3:15', '3:20 - 4:10'];
+export const SLOTS = ['9:50 - 10:40', '10:45 - 11:35', '11:40 - 12:30', '1:30 - 2:20', '2:25 - 3:15', '3:20 - 4:10', '4:15 - 5:10'];
+/** How many lecture rows to show: the 7th only when one of these classes uses it. */
+export const lectures = (ss) => (ss.some((x) => x[2] + x[3] > 6) ? 7 : 6);
 export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
 export const BR = { Regular: ['R1', 'R2', 'R3', 'R4', 'R5'], OJT: ['O1', 'O2', 'O3'] };
 export const BS = { R1: 'IMCA-A', R2: 'IMCA-B', R3: 'IMCA-Cyber', R4: 'IMSC-AIML', R5: 'IMSC-Reg', O1: 'IMCA+IMSC AIML OJT', O2: 'Cyber OJT', O3: 'IMSC-Reg OJT' };
 export const ROOMS = ['101', '202', '301', '105', '110', '114', '212', '314', '103', 'L-1', 'L-2', 'L-3'];
-export const CLSR = { 0: ['101', '202', '301'], 1: ['101', '202', '301'], 2: ['101', '202', '301', '105', '110', '114', '212'], 3: ['105', '110', '114', '212'], 4: ['105', '110', '114', '212'], 5: ['105', '110', '114', '212'] };
-export const LABR = { 0: ['314', '103'], 1: ['314', '103'], 2: ['314', '103', 'L-1', 'L-2', 'L-3'], 3: ['L-1', 'L-2', 'L-3'], 4: ['L-1', 'L-2', 'L-3'], 5: ['L-1', 'L-2', 'L-3'] };
+export const CLSR = { 0: ['101', '202', '301'], 1: ['101', '202', '301'], 2: ['101', '202', '301', '105', '110', '114', '212'], 3: ['105', '110', '114', '212'], 4: ['105', '110', '114', '212'], 5: ['105', '110', '114', '212'], 6: ['105', '110', '114', '212'] };
+export const LABR = { 0: ['314', '103'], 1: ['314', '103'], 2: ['314', '103', 'L-1', 'L-2', 'L-3'], 3: ['L-1', 'L-2', 'L-3'], 4: ['L-1', 'L-2', 'L-3'], 5: ['L-1', 'L-2', 'L-3'], 6: ['L-1', 'L-2', 'L-3'] };
 
 export const pd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const fd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -76,7 +78,7 @@ export function conflicts(D, only) {
     ss.forEach((x) => {
       const c = C[x[0]], f = fOf(x), av = isLab(c) ? LABR : CLSR, tag = `${nice(d)}: ${BS[c.b]} ${c.short}`;
       if (x[2] < 3 && 3 < x[2] + x[3]) out.push(tag + ' runs across the lunch break');
-      if (x[2] + x[3] > 6) out.push(tag + ' goes past 4:10');
+      if (x[2] + x[3] > 7) out.push(tag + ' goes past 5:10');
       for (let p = x[2]; p < x[2] + x[3]; p++) {
         if (!(av[p] || []).includes(x[4])) out.push(`${tag}: room ${x[4]} is not free in lecture ${p + 1} (per room list)`);
         [['Batch ' + BS[c.b], 'B' + c.b], ['Faculty ' + f, 'F' + f], ['Room ' + x[4], 'R' + x[4]]].forEach(([n, k]) => {

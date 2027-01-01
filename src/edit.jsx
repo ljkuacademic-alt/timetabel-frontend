@@ -54,7 +54,7 @@ export function EditView() {
     <div className="wrap"><table className="cards"><tbody>
       <tr className="head"><th>Select</th><th>Batch</th><th>Subject</th><th>Start lecture</th><th>Room</th><th>Faculty</th><th>{ed ? 'Move to date' : 'Date'}</th><th>Action</th></tr>
       {ss.map((x) => {
-        const c = C[x[0]], d = x[3], st = [0, 1, 2, 3, 4, 5].filter((p) => p + d <= 6 && !(p < 3 && 3 < p + d));
+        const c = C[x[0]], d = x[3], st = SLOTS.map((s, p) => p).filter((p) => p + d <= 7 && !(p < 3 && 3 < p + d));
         return (<tr key={x[6]} className={c.ty === 'P' ? 'lab' : ''}>
           <td data-l="Select"><input type="checkbox" aria-label={'Select ' + BS[c.b] + ' ' + c.name} checked={sel.includes(x[6])} onChange={(e) => setSel(e.target.checked ? [...sel, x[6]] : sel.filter((i) => i !== x[6]))} /></td>
           <td data-l="Batch">{BS[c.b]}</td><td className="left ttl">{c.name}<br /><small>{d} lecture{d > 1 ? 's' : ''}</small></td>

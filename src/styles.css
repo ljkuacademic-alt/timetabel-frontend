@@ -7,7 +7,7 @@ select,input,button.b,.btnlike{padding:6px 8px;font-size:14px;border:1px solid #
 table{border-collapse:collapse;background:#fff}th,td{border:1px solid #333;padding:4px 6px;text-align:center;vertical-align:middle}th{background:#f4b084}
 td.cell{min-width:150px;height:44px;font-size:12px}td.lab,tr.lab{background:#e2efda}td.lunch{background:#ffe699;font-weight:bold}td.off{background:#eee;color:#888}
 .note{color:#555;font-size:12px;margin:6px 0}.warn{background:#fff3cd;padding:6px 10px;border-radius:4px;margin:6px 0}
-button.b:disabled{opacity:.5;cursor:default}button.del:not(:disabled){background:#fde2e2;border-color:#b00;color:#900}td.act{white-space:nowrap}.shot{max-width:100%;max-height:420px;border:1px solid #9aa}tr.check,table.cards tr.check{background:#fff3cd}select.subj{max-width:330px}button.save:not(:disabled){background:#1f3864;color:#fff}
+button.b:disabled{opacity:.5;cursor:default}button.del:not(:disabled){background:#fde2e2;border-color:#b00;color:#900}td.act{white-space:nowrap}.shot{max-width:100%;max-height:640px;border:1px solid #9aa}tr.check,table.cards tr.check{background:#fff3cd}select.subj{max-width:330px}button.save:not(:disabled){background:#1f3864;color:#fff}
 .wrap{overflow:auto;max-width:100%}.num{width:56px;text-align:center}
 h3{margin:14px 0 6px}.hide{display:none}.left{text-align:left}
 .login{max-width:340px;margin:40px auto;background:#fff;padding:22px;border-radius:8px;box-shadow:0 1px 6px #0003}
