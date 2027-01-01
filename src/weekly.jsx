@@ -29,7 +29,7 @@ export function WeeklyView() {
   const teach = meta.days || [];
   const [batch, setBatch] = useState(''); const [day, setDay] = useState(''); const [file, setFile] = useState(null); const [turn, setTurn] = useState(0); const [faint, setFaint] = useState([]); const [notes, setNotes] = useState([]); const [pic, setPic] = useState(''); const [busy, setBusy] = useState(''); const [msg, setMsg] = useState('');
   const [rows, setRows] = useState([]); const [from, setFrom] = useState(teach[0] || '2027-01-09'); const [to, setTo] = useState(teach[teach.length - 1] || '2027-05-18');
-  const [skipH, setSkipH] = useState(true); const [replace, setReplace] = useState(false);
+  const [skipH, setSkipH] = useState(false); const [replace, setReplace] = useState(false);
 
   const show = async (f, t) => { try { setPic(await shrink(f, t)); setFile(f); setTurn(t); } catch (x) { alert(x.message); } };
   const choose = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; setMsg(''); await show(f, 0); };

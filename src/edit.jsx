@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useD, Opts } from './views.jsx';
-import { BS, SLOTS, DOW, nice, pd, conflicts, loadCheck, dlXLS, ROOMS } from './lib.js';
+import { BS, SLOTS, nice, conflicts, loadCheck, ROOMS } from './lib.js';
+import { fullExcel } from './excel.js';
 
 export function EditView() {
-  const { D, me, mutate } = useD(); const { C, S, byDate, dates, fOf, FAC, BN } = D;
+  const { D, me, mutate } = useD(); const { C, byDate, dates, days, fOf, FAC } = D;
   const [mode, setMode] = useState('Regular'); const [date, setDate] = useState(dates.Regular[0]); const [msg, setMsg] = useState('');
   const [chk, setChk] = useState(null); const [mv, setMv] = useState('');
   const [add, setAdd] = useState({ c: '', s: 0, r: ROOMS[0], f: '' });
   const [sel, setSel] = useState([]); const [ed, setEd] = useState(null); const [busy, setBusy] = useState(false); // ticked ids; row being edited
   useEffect(() => { setSel([]); setEd(null); }, [date]);
-  const ds = Array.from(new Set([...dates[mode], date])).sort();
+  const ds = Array.from(new Set([...days[mode], date])).sort();
   const ss = (byDate[date] || []).slice().sort((a, b) => a[2] - b[2] || C[a[0]].b.localeCompare(C[b[0]].b));
   const cs = C.filter((c) => c.mode === mode); const addC = add.c !== '' && cs.some((c) => c.id === +add.c) ? +add.c : cs[0].id;
   const picked = ss.filter((x) => sel.includes(x[6])).map((x) => x[6]);
@@ -34,8 +35,6 @@ export function EditView() {
     if ((byDate[mv] || []).length && !confirm('The target date already has classes. Merge them (conflicts will be listed)?')) return;
     if (await mutate('/api/edit', { op: 'moveday', from: date, to: mv })) { setMsg(`All sessions moved to ${nice(mv)}.`); setDate(mv); }
   };
-  const exportAll = () => dlXLS('Timetable-edited.xls', '<table><tr><th>Date</th><th>Day</th><th>Mode</th><th>Time</th><th>Batch</th><th>Subject</th><th>Faculty</th><th>Room</th></tr>' +
-    S.slice().sort((a, b) => a[1].localeCompare(b[1]) || a[2] - b[2]).map((x) => { const c = C[x[0]]; return `<tr><td>${x[1]}</td><td>${DOW[pd(x[1]).getDay()]}</td><td>${c.mode}</td><td>${SLOTS[x[2]].split(' - ')[0]}-${SLOTS[x[2] + x[3] - 1].split(' - ')[1]}</td><td>${BN[c.b]}</td><td>${c.name.replace(/</g, '&lt;')}</td><td>${fOf(x)}</td><td>${x[4]}</td></tr>`; }).join('') + '</table>');
   const cf = conflicts(D, date);
   return (<>
     <div className="bar">
@@ -86,7 +85,7 @@ export function EditView() {
     {cf.length ? <ul>{cf.map((x, i) => <li key={i} className="err">{x}</li>)}</ul> : <p className="note good">No clashes on this date.</p>}
     <h3>Whole timetable</h3>
     <div className="bar"><button className="b" onClick={() => setChk({ cf: conflicts(D), lc: loadCheck(D) })}>Check everything (clashes and loads)</button>
-      <button className="b" onClick={exportAll}>Download full timetable (Excel)</button>
+      <button className="b" onClick={() => fullExcel(D)}>Download full timetable (Excel)</button>
       {me.admin && <button className="b" onClick={() => { if (confirm('Discard ALL timetable changes for everyone and go back to the original timetable?')) mutate('/api/edit', { op: 'reset' }); }}>Reset to original timetable (admin)</button>}</div>
     {chk && <><p><b>{chk.cf.length}</b> clash/limit problems; <b>{chk.lc.length}</b> courses where scheduled lectures differ from the load.</p>
       {chk.cf.length > 0 && <ul>{chk.cf.slice(0, 60).map((x, i) => <li key={i}>{x}</li>)}{chk.cf.length > 60 && <li>... and more</li>}</ul>}

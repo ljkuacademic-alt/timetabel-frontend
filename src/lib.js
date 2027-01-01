@@ -1,4 +1,4 @@
-export const SLOTS = ['9:50 - 10:40', '10:45 - 11:35', '11:40 - 12:30', '1:30 - 2:20', '2:25 - 3:15', '3:20 - 4:10', '4:15 - 5:10'];
+export const SLOTS = ['9:50 - 10:40', '10:45 - 11:35', '11:40 - 12:30', '1:30 - 2:20', '2:25 - 3:15', '3:20 - 4:10', '4:15 - 5:05'];
 /** How many lecture rows to show: the 7th only when one of these classes uses it. */
 export const lectures = (ss) => (ss.some((x) => x[2] + x[3] > 6) ? 7 : 6);
 export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -37,10 +37,12 @@ export function derive(meta, S, ST) {
   S.forEach((x) => { (byDate[x[1]] = byDate[x[1]] || []).push(x); });
   const dates = { Regular: [], OJT: [] };
   Object.keys(byDate).sort().forEach((d) => dates[C[byDate[d][0][0]].mode].push(d));
+  const days = {}; // every day of the semester, with or without classes
+  ['Regular', 'OJT'].forEach((m) => { days[m] = [...new Set([...mondays.flatMap((w) => weekDates(w, m)), ...dates[m]])].sort(); });
   const alloc = {};
   S.forEach((x) => { const k = x[0] + '|' + x[1]; alloc[k] = (alloc[k] || 0) + x[3]; });
   const facFor = (cid, d) => { const x = (byDate[d] || []).find((y) => y[0] == cid); return x ? fOf(x) : C[cid].f; };
-  return { C, FAC, BN: meta.BN, fOf, byDate, dates, alloc, facFor, S, ST };
+  return { C, FAC, BN: meta.BN, fOf, byDate, dates, days, alloc, facFor, S, ST };
 }
 
 export function report(D, month) {
@@ -78,7 +80,7 @@ export function conflicts(D, only) {
     ss.forEach((x) => {
       const c = C[x[0]], f = fOf(x), av = isLab(c) ? LABR : CLSR, tag = `${nice(d)}: ${BS[c.b]} ${c.short}`;
       if (x[2] < 3 && 3 < x[2] + x[3]) out.push(tag + ' runs across the lunch break');
-      if (x[2] + x[3] > 7) out.push(tag + ' goes past 5:10');
+      if (x[2] + x[3] > 7) out.push(tag + ' goes past 5:05');
       for (let p = x[2]; p < x[2] + x[3]; p++) {
         if (!(av[p] || []).includes(x[4])) out.push(`${tag}: room ${x[4]} is not free in lecture ${p + 1} (per room list)`);
         [['Batch ' + BS[c.b], 'B' + c.b], ['Faculty ' + f, 'F' + f], ['Room ' + x[4], 'R' + x[4]]].forEach(([n, k]) => {

@@ -1,6 +1,7 @@
 import React, { useContext, useRef, useState } from 'react';
 import { Ctx } from './App.jsx';
 import { BR, BS, SLOTS, MON, mondays, nice, code, weekDates, timeRange, dlXLS, pct, facRows, report, courseTotals, lectures } from './lib.js';
+import { dayExcel, batchExcel, facultyExcel } from './excel.js';
 
 export const useD = () => useContext(Ctx);
 
@@ -10,19 +11,19 @@ export function Opts({ list, label }) {
 const cellClass = (c) => 'cell' + (c.ty === 'P' ? ' lab' : '');
 const Lunch = ({ span }) => <tr><td className="lunch" colSpan={span}>LUNCH BREAK 12:30 - 1:30</td></tr>;
 const Slot = ({ p }) => <><td><b>{p + 1}</b></td><td className="stick time"><b>{SLOTS[p]}</b></td></>;
-function Toolbar({ children, tableRef, name }) {
+function Toolbar({ children, onExcel }) {
   return (
     <div className="bar">{children}
-      <button className="b" onClick={() => dlXLS(name, tableRef.current.outerHTML)}>Download Excel</button>
+      <button className="b" onClick={onExcel}>Download Excel</button>
       <button className="b" onClick={() => window.print()}>Print / PDF</button>
     </div>
   );
 }
 /* ---- day ---- */
 export function DayView() {
-  const { D } = useD(); const { C, byDate, dates, fOf, BN } = D;
-  const [mode, setMode] = useState('Regular'); const [date, setDate] = useState(dates.Regular[0]); const ref = useRef();
-  const list = dates[mode]; const cur = list.includes(date) ? date : list[0];
+  const { D } = useD(); const { C, byDate, dates, days, fOf, BN } = D;
+  const [mode, setMode] = useState('Regular'); const [date, setDate] = useState(dates.Regular[0]);
+  const list = days[mode]; const cur = list.includes(date) ? date : list[0];
   const step = (n) => { const i = list.indexOf(cur) + n; if (i >= 0 && i < list.length) setDate(list[i]); };
   const bs = BR[mode], ss = byDate[cur] || [], occ = {}, n = lectures(ss);
   const rows = [];
@@ -37,23 +38,24 @@ export function DayView() {
     })}</tr>);
   }
   return (<>
-    <Toolbar tableRef={ref} name={`Timetable-${cur}.xls`}>
+    <Toolbar onExcel={() => dayExcel(D, cur, mode)}>
       <select value={mode} onChange={(e) => { setMode(e.target.value); setDate(dates[e.target.value][0]); }}><Opts list={['Regular', 'OJT']} /></select>
       <button className="b" onClick={() => step(-1)}>&lt; Prev</button>
       <select value={cur} onChange={(e) => setDate(e.target.value)}><Opts list={list.map((d) => [d, nice(d)])} /></select>
       <button className="b" onClick={() => step(1)}>Next &gt;</button>
     </Toolbar>
-    <div className="wrap"><table ref={ref}><tbody>
+    <div className="wrap"><table><tbody>
       <tr><th className="title" colSpan={2 + bs.length}>{nice(cur)} - SEM-8 {mode}</th></tr>
       <tr><th>Lect</th><th className="stick">Time</th>{bs.map((b) => <th key={b}>{BN[b]}</th>)}</tr>{rows}
     </tbody></table></div>
-    <p className="note">Green = practical (continuous block). Cell = Subject-Th/Pr [Faculty] [Room]. Dates not listed are holidays, events or exam break.</p>
+    {!ss.length && <p className="note"><b>No classes on this date.</b></p>}
+    <p className="note">Green = practical (continuous block). Cell = Subject-Th/Pr [Faculty] [Room].</p>
   </>);
 }
 /* ---- batch week ---- */
 export function BatchView() {
   const { D } = useD(); const { C, byDate, fOf, BN } = D;
-  const [b, setB] = useState('R1'); const [week, setWeek] = useState('2027-01-18'); const ref = useRef();
+  const [b, setB] = useState('R1'); const [week, setWeek] = useState('2027-01-18');
   const mode = b[0] === 'R' ? 'Regular' : 'OJT', ds = weekDates(week, mode), occ = {}, rows = [], n = lectures(ds.flatMap((d) => byDate[d] || []).filter((x) => C[x[0]].b === b));
   for (let p = 0; p < n; p++) {
     if (p === 3) rows.push(<Lunch key="l" span={2 + ds.length} />);
@@ -66,11 +68,11 @@ export function BatchView() {
     })}</tr>);
   }
   return (<>
-    <Toolbar tableRef={ref} name={`Timetable-${b}-${week}.xls`}>
+    <Toolbar onExcel={() => batchExcel(D, b, week)}>
       <select value={b} onChange={(e) => { setB(e.target.value); setWeek(e.target.value[0] === 'R' ? '2027-01-18' : '2027-01-04'); }}><Opts list={Object.keys(BN)} label={(x) => BN[x]} /></select>
       <select value={week} onChange={(e) => setWeek(e.target.value)}><Opts list={mondays.map((d) => [d, 'Week of ' + nice(d)])} /></select>
     </Toolbar>
-    <div className="wrap"><table ref={ref}><tbody>
+    <div className="wrap"><table><tbody>
       <tr><th className="title" colSpan={2 + ds.length}>{BN[b]} - week of {nice(week)}</th></tr>
       <tr><th>Lect</th><th className="stick">Time</th>{ds.map((d) => <th key={d}>{nice(d)}</th>)}</tr>{rows}
     </tbody></table></div>
@@ -79,14 +81,14 @@ export function BatchView() {
 /* ---- faculty personal ---- */
 export function FacView() {
   const { D, me } = useD(); const { C, byDate, fOf, FAC } = D;
-  const [f, setF] = useState(FAC.includes(me.name) ? me.name : FAC[0]); const [week, setWeek] = useState('2027-01-18'); const ref = useRef();
+  const [f, setF] = useState(FAC.includes(me.name) ? me.name : FAC[0]); const [week, setWeek] = useState('2027-01-18');
   const ds = weekDates(week, null), n = lectures(ds.flatMap((d) => byDate[d] || []).filter((x) => fOf(x) === f));
   return (<>
-    <Toolbar tableRef={ref} name={`Personal-${f}-${week}.xls`}>
+    <Toolbar onExcel={() => facultyExcel(D, f, week)}>
       <select value={f} onChange={(e) => setF(e.target.value)}><Opts list={FAC} /></select>
       <select value={week} onChange={(e) => setWeek(e.target.value)}><Opts list={mondays.map((d) => [d, 'Week of ' + nice(d)])} /></select>
     </Toolbar>
-    <div className="wrap"><table ref={ref}><tbody>
+    <div className="wrap"><table><tbody>
       <tr><th className="title" colSpan={2 + ds.length}>{f} - personal timetable, week of {nice(week)}</th></tr>
       <tr><th>Lect</th><th className="stick">Time</th>{ds.map((d) => <th key={d}>{nice(d)}</th>)}</tr>
       {[...Array(n).keys()].map((p) => (
