@@ -3,6 +3,7 @@ import { api, AuthError } from './api.js';
 import { derive } from './lib.js';
 import { DayView, BatchView, FacView, TrackView, ReportView } from './views.jsx';
 import { EditView } from './edit.jsx';
+import { WeeklyView } from './weekly.jsx';
 import { UsersView, LogView, AccountView } from './admin.jsx';
 
 export const Ctx = React.createContext(null);
@@ -108,7 +109,7 @@ export default function App() {
   const me = st.me;
   const tabs = [['day', 'Timetable - day'], ['batch', 'Batch week'], ['fac', 'Faculty personal'], ['track', 'Lecture tracking'], ['rep', 'Monthly report']];
   if (me.admin || me.can_edit) tabs.push(['edit', 'Edit timetable'], ['log', 'Activity']);
-  if (me.admin) tabs.push(['users', 'Users']);
+  if (me.admin) tabs.push(['weekly', 'Weekly from photo'], ['users', 'Users']);
   tabs.push(['acct', 'Account']);
   const cur = tabs.some((t) => t[0] === tab) ? tab : 'day';
   const logout = async () => { try { await api('/api/logout', {}); } catch (e) { /* ignore */ } setAuth('out'); setSt(null); ver.current = 0; };
@@ -116,7 +117,10 @@ export default function App() {
 
   return (
     <Ctx.Provider value={ctx}>
-      <Head />
+      <Head>
+        <button className="b" onClick={() => { setTab('acct'); setTimeout(() => document.getElementById('curpw')?.focus(), 50); }}>Change password</button>
+        <button className="b" onClick={logout}>Log out</button>
+      </Head>
       <nav>
         {tabs.map((t) => <button key={t[0]} className={cur === t[0] ? 'on' : ''} onClick={(e) => { setTab(t[0]); e.currentTarget.scrollIntoView?.({ inline: 'center', block: 'nearest' }); }}>{t[1]}</button>)}
         <span className="gap" />
@@ -129,6 +133,7 @@ export default function App() {
         {cur === 'track' && <TrackView />}
         {cur === 'rep' && <ReportView />}
         {cur === 'edit' && <EditView />}
+        {cur === 'weekly' && <WeeklyView />}
         {cur === 'log' && <LogView />}
         {cur === 'users' && <UsersView />}
         {cur === 'acct' && <AccountView />}
@@ -137,6 +142,6 @@ export default function App() {
     </Ctx.Provider>
   );
 }
-function Head() {
-  return <header><h1>Timetable and Monthly Lecture Report <small>&nbsp; LJ Institute of Computer Applications - SEM 8, Jan-May 2027 (Integrated MCA and Integrated M.Sc IT)</small></h1></header>;
+function Head({ children }) {
+  return <header><h1>Timetable and Monthly Lecture Report <small>&nbsp; LJ Institute of Computer Applications - SEM 8, Jan-May 2027 (Integrated MCA and Integrated M.Sc IT)</small></h1>{children && <div className="acts">{children}</div>}</header>;
 }

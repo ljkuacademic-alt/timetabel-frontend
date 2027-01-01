@@ -1,5 +1,5 @@
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#f3f4f6;color:#111;font-size:14px}
-header{background:#1f3864;color:#fff;padding:10px 16px}header h1{margin:0;font-size:18px}header small{opacity:.8}
+header{background:#1f3864;color:#fff;padding:10px 16px}header{display:flex;gap:12px;align-items:center}header h1{margin:0;font-size:18px;flex:1;min-width:0}.acts{display:flex;gap:8px;flex:none}header small{opacity:.8}
 nav{display:flex;gap:4px;background:#2f4f8f;padding:6px 10px;flex-wrap:wrap}
 nav button{background:#dbe4f5;border:0;padding:8px 14px;border-radius:5px;cursor:pointer;font-size:14px}nav button.on{background:#fff;font-weight:bold}
 main{padding:12px 16px}.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
@@ -7,6 +7,7 @@ select,input,button.b,.btnlike{padding:6px 8px;font-size:14px;border:1px solid #
 table{border-collapse:collapse;background:#fff}th,td{border:1px solid #333;padding:4px 6px;text-align:center;vertical-align:middle}th{background:#f4b084}
 td.cell{min-width:150px;height:44px;font-size:12px}td.lab,tr.lab{background:#e2efda}td.lunch{background:#ffe699;font-weight:bold}td.off{background:#eee;color:#888}
 .note{color:#555;font-size:12px;margin:6px 0}.warn{background:#fff3cd;padding:6px 10px;border-radius:4px;margin:6px 0}
+button.b:disabled{opacity:.5;cursor:default}button.del:not(:disabled){background:#fde2e2;border-color:#b00;color:#900}td.act{white-space:nowrap}.shot{max-width:100%;max-height:420px;border:1px solid #9aa}tr.check,table.cards tr.check{background:#fff3cd}select.subj{max-width:330px}button.save:not(:disabled){background:#1f3864;color:#fff}
 .wrap{overflow:auto;max-width:100%}.num{width:56px;text-align:center}
 h3{margin:14px 0 6px}.hide{display:none}.left{text-align:left}
 .login{max-width:340px;margin:40px auto;background:#fff;padding:22px;border-radius:8px;box-shadow:0 1px 6px #0003}
@@ -15,7 +16,7 @@ h3{margin:14px 0 6px}.hide{display:none}.left{text-align:left}
 .gap{flex:1}.status{color:#fff;padding:8px;white-space:nowrap}
 /* phones */
 @media screen and (max-width:700px){
-header{padding:8px 12px}header h1{font-size:16px}header small{display:block;font-size:11px;font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header{padding:8px 12px;flex-wrap:wrap}header h1{flex-basis:100%}.acts button.b{min-height:36px;font-size:14px}header h1{font-size:16px}header small{display:block;font-size:11px;font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{position:sticky;top:0;z-index:5;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px}nav button{flex:none;padding:0 14px;min-height:42px}
 .gap,.srv{display:none}.status{order:-1;font-size:12px;align-self:center;padding:4px}
 main{padding:10px}.bar{gap:8px}
@@ -27,7 +28,7 @@ table.cards,table.cards tbody{display:block;background:none}table.cards tr.head{
 table.cards tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;background:#fff;border:1px solid #9aa;border-radius:8px;padding:10px;margin-bottom:10px}table.cards tr.lab{background:#e2efda}
 table.cards td{border:0;padding:0;text-align:left;min-width:0}table.cards td.ttl{grid-column:1/-1;order:-1;font-weight:bold;font-size:15px}
 table.cards td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:#555}
-table.cards td select,table.cards td input{width:100%}
+table.cards td select,table.cards td input{width:100%}table.cards td input[type=checkbox]{width:24px}table.cards td.act{grid-column:1/-1}
 .toast{left:12px;right:12px;max-width:none}
 }
 @media print{header,nav,.bar,.noprint{display:none}main{padding:0}body{background:#fff}}

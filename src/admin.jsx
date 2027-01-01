@@ -46,7 +46,7 @@ export function AccountView() {
   };
   return (<>
     <h3>Account - {me.name}</h3>
-    <div className="bar">Current password <input type="password" style={{ width: 90 }} value={o} onChange={(e) => setO(e.target.value)} />
+    <div className="bar">Current password <input id="curpw" type="password" style={{ width: 90 }} value={o} onChange={(e) => setO(e.target.value)} />
       New password (6+ characters) <input type="password" style={{ width: 110 }} value={n} onChange={(e) => setN(e.target.value)} />
       <button className="b" onClick={change}>Change password</button><button className="b" onClick={logout}>Log out</button></div>
     {me.admin && <><h3>Backup (administrator)</h3><div className="bar">
