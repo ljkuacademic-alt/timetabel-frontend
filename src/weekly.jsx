@@ -102,7 +102,7 @@ export function WeeklyView() {
       <button className="b" disabled={!pic || !!busy} onClick={read}>{busy === 'read' ? 'Reading the photo, up to 2 minutes...' : 'Read photo'}</button>
       <button className="b" disabled={!!busy} onClick={addRow}>Add a row by hand</button>
     </div>
-    <p className="note">Use one photo for each day with all divisions side by side, or one photo of a single division&apos;s week. Handwriting is fine. If the page is sideways, press Turn photo until you can read it. The photo is sent to Anthropic&apos;s Claude service to be read; it is not stored in this system.</p>
+    <p className="note">Use one photo for each day with all divisions side by side, or one photo of a single division&apos;s week. Handwriting is fine. If the page is sideways, press Turn photo until you can read it. {meta.reader ? `The photo is sent to ${meta.reader} to be read; it is not stored in this system.` : 'Photo reading is not set up on the server yet, but you can add rows by hand.'}{meta.reader === 'Google Gemini' && ' On the free plan Google may use it to improve its products, so do not send pages with student details.'}</p>
     {msg && <div className="warn">{msg}</div>}
     {pic && <div className="wrap"><img src={pic} alt="Chosen timetable" className="shot" /></div>}
     {notes.length > 0 && <ul>{notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
