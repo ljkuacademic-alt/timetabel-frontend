@@ -1,20 +1,29 @@
-export const SLOTS = ['9:50 - 10:40', '10:45 - 11:35', '11:40 - 12:30', '12:35 - 1:25', '1:30 - 2:20', '2:25 - 3:15', '3:20 - 4:10', '4:15 - 5:05'];
-/** The server stores 12:35 as 7 because it was added later; on screen every time is its place in SLOTS. */
-const STORED = [0, 1, 2, 7, 3, 4, 5, 6];
+export const SLOTS = ['8:00 - 8:50', '8:55 - 9:45', '9:50 - 10:40', '10:45 - 11:35', '11:40 - 12:30', '12:35 - 1:25', '1:30 - 2:20', '2:25 - 3:15', '3:20 - 4:10', '4:15 - 5:05'];
+/** How the server stores each time. 12:35, 8:00 and 8:55 were added later (7, 8, 9), so older classes and backups keep their meaning. On screen a time is its place in SLOTS. */
+const STORED = [8, 9, 0, 1, 2, 7, 3, 4, 5, 6];
 export const toStored = (p) => STORED[p];
 export const fromStored = (s) => STORED.indexOf(s);
-export const fits = (p, d) => p + d <= SLOTS.length;
-export const LUNCH = 3;
-/** Lecture rows to show: 12:35 and 4:15 only when one of these classes uses them. Without classes, 12:35 is shown as the lunch break. */
-export const lectures = (ss) => SLOTS.map((s, p) => p).filter((p) => p !== 7 || ss.some((x) => x[2] + x[3] > 7));
-export const isLunch = (p, ss) => p === LUNCH && !ss.some((x) => x[2] <= p && p < x[2] + x[3]);
+/** OJT starts at 8:00, regular classes at 9:50. Lecture numbers count from there, so 9:50 is lecture 3 in OJT and 1 otherwise. */
+const FIRST = { Regular: 2, OJT: 0 };
+export const lectNo = (p, mode) => p - FIRST[mode] + 1;
+export const slotName = (p, mode) => lectNo(p, mode) + ': ' + SLOTS[p];
+export const fits = (p, d, mode) => p >= FIRST[mode] && p + d <= SLOTS.length;
+/** Every place where a class of d lectures can start. */
+export const starts = (d, mode) => SLOTS.map((s, p) => p).filter((p) => fits(p, d, mode));
+export const LUNCH = 5;
+const during = (x, p) => x[2] <= p && p < x[2] + x[3];
+/** Lecture rows to show. 4:15, and 8:00 and 8:55 outside OJT, only when one of these classes uses them. Without classes, 12:35 is shown as the lunch break. */
+export const lectures = (ss, mode) => SLOTS.map((s, p) => p).filter((p) => (p >= FIRST[mode || 'Regular'] && p < SLOTS.length - 1) || ss.some((x) => during(x, p)));
+export const isLunch = (p, ss) => p === LUNCH && !ss.some((x) => during(x, p));
 export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
 export const BR = { Regular: ['R1', 'R2', 'R3', 'R4', 'R5'], OJT: ['O1', 'O2', 'O3'] };
 export const BS = { R1: 'IMCA-A', R2: 'IMCA-B', R3: 'IMCA-Cyber', R4: 'IMSC-AIML', R5: 'IMSC-Reg', O1: 'IMCA+IMSC AIML OJT', O2: 'Cyber OJT', O3: 'IMSC-Reg OJT' };
 export const ROOMS = ['101', '202', '301', '105', '110', '114', '212', '314', '103', 'L-1', 'L-2', 'L-3'];
-export const CLSR = { 0: ['101', '202', '301'], 1: ['101', '202', '301'], 2: ['101', '202', '301', '105', '110', '114', '212'], 3: ['105', '110', '114', '212'], 4: ['105', '110', '114', '212'], 5: ['105', '110', '114', '212'], 6: ['105', '110', '114', '212'], 7: ['105', '110', '114', '212'] };
-export const LABR = { 0: ['314', '103'], 1: ['314', '103'], 2: ['314', '103', 'L-1', 'L-2', 'L-3'], 3: ['L-1', 'L-2', 'L-3'], 4: ['L-1', 'L-2', 'L-3'], 5: ['L-1', 'L-2', 'L-3'], 6: ['L-1', 'L-2', 'L-3'], 7: ['L-1', 'L-2', 'L-3'] };
+const AM = ['101', '202', '301'], PM = ['105', '110', '114', '212'], LAB_AM = ['314', '103'], LAB_PM = ['L-1', 'L-2', 'L-3'];
+/** Rooms that are free in each lecture, in the order of SLOTS. */
+export const CLSR = [AM, AM, AM, AM, [...AM, ...PM], PM, PM, PM, PM, PM];
+export const LABR = [LAB_AM, LAB_AM, LAB_AM, LAB_AM, [...LAB_AM, ...LAB_PM], LAB_PM, LAB_PM, LAB_PM, LAB_PM, LAB_PM];
 
 export const pd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const fd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -86,12 +95,12 @@ export function conflicts(D, only) {
     const ss = byDate[d] || [], occ = {}, fc = {};
     ss.forEach((x) => {
       const c = C[x[0]], f = fOf(x), av = isLab(c) ? LABR : CLSR, tag = `${nice(d)}: ${BS[c.b]} ${c.short}`;
-      if (!fits(x[2], x[3])) out.push(tag + ' goes past 5:05');
+      if (!fits(x[2], x[3], c.mode)) out.push(tag + (x[2] + x[3] > SLOTS.length ? ' goes past 5:05' : ' starts before 9:50'));
       for (let p = x[2]; p < x[2] + x[3]; p++) {
-        if (!(av[p] || []).includes(x[4])) out.push(`${tag}: room ${x[4]} is not free in lecture ${p + 1} (per room list)`);
+        if (!(av[p] || []).includes(x[4])) out.push(`${tag}: room ${x[4]} is not free in lecture ${lectNo(p, c.mode)} (per room list)`);
         [['Batch ' + BS[c.b], 'B' + c.b], ['Faculty ' + f, 'F' + f], ['Room ' + x[4], 'R' + x[4]]].forEach(([n, k]) => {
           const kk = k + '|' + p;
-          if (occ[kk] && !occ[kk].dup) { out.push(`${nice(d)} lecture ${p + 1}: ${n} is double-booked (${occ[kk].t} and ${c.short})`); occ[kk].dup = 1; }
+          if (occ[kk] && !occ[kk].dup) { out.push(`${nice(d)} lecture ${lectNo(p, c.mode)}: ${n} is double-booked (${occ[kk].t} and ${c.short})`); occ[kk].dup = 1; }
           else if (!occ[kk]) occ[kk] = { t: c.short };
         });
       }

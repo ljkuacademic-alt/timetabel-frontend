@@ -1,7 +1,6 @@
-// Timetable downloads in the college's printed format (10 lectures, Break in red, footer for display date).
+// Timetable downloads in the college's printed format (10 lectures from 8:00 for everyone, Break in red, footer for display date).
 import { SLOTS, LUNCH, DOW, MON, BR, BS, pd, code, weekDates, download } from './lib.js';
 
-const ROWS = ['8:00 - 8:50', '8:55 - 9:45', ...SLOTS]; const FIRST = 2; // the printed page starts two lectures before this system
 /** The lecture a column has free in the middle of its day: 12:35 if possible, otherwise 11:40 or 1:30. */
 const breakOf = (list) => [LUNCH, LUNCH - 1, LUNCH + 1].find((p) => !list.some((x) => x[2] <= p && p < x[2] + x[3]) && list.some((x) => x[2] < p) && list.some((x) => x[2] > p));
 const ORDER = { Regular: ['R1', 'R2', 'R3', 'R5', 'R4'], OJT: BR.OJT };
@@ -19,11 +18,11 @@ const tr = (cells, h = 32) => `<tr height="${h}" style="height:${h * 0.75}pt">${
 /** One printed page. cols: [{ head, list }] where list holds the classes of that column; cell(x) is the text of one class. */
 function page({ date, day, group, cols, cell }) {
   const n = cols.length + 2, wide = (t) => tr(td(t, { span: n, bold: true }));
-  const body = ROWS.map((time, i) => {
-    const p = i - FIRST, at = cols.map(({ list }) => (p < 0 ? [] : list.filter((x) => x[2] <= p && p < x[2] + x[3]).map(cell)));
-    const cells = cols.map(({ list }, k) => (p >= 0 && breakOf(list) === p
+  const body = SLOTS.map((time, p) => {
+    const at = cols.map(({ list }) => list.filter((x) => x[2] <= p && p < x[2] + x[3]).map(cell));
+    const cells = cols.map(({ list }, k) => (breakOf(list) === p
       ? td('Break', { bold: true, style: 'background:#FF3300;color:#FFFFFF;' }) : td(at[k].join(' / '), { style: 'white-space:normal;' }))); // two classes at once are both shown
-    return tr(td(i + 1, { bold: true }) + td(time, { bold: true }) + cells.join(''), 32 + 22 * Math.max(0, ...at.map((a) => a.length - 1)));
+    return tr(td(p + 1, { bold: true }) + td(time, { bold: true }) + cells.join(''), 32 + 22 * Math.max(0, ...at.map((a) => a.length - 1)));
   }).join('');
   return `<table border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><col width="120"><col width="130">${cols.map(() => '<col width="235">').join('')}`
     + wide('TIME TABLE JANUARY- To MAY -2027') + wide('DATE: ' + date) + wide('DAY :- ' + day) + wide('Integrated MCA + MSC (LJKU)') + wide(group)

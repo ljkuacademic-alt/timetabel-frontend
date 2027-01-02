@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useD, Opts } from './views.jsx';
 import { api, AuthError } from './api.js';
-import { BS, SLOTS, DOW, ROOMS, CLSR, LABR, isLab, nice, pd, fd, dur, derive, conflicts, fits, toStored, fromStored } from './lib.js';
+import { BS, SLOTS, DOW, ROOMS, CLSR, LABR, isLab, nice, pd, fd, dur, derive, conflicts, fits, starts, slotName, toStored, fromStored } from './lib.js';
 
 const WD = [1, 2, 3, 4, 5, 6, 0]; const ISO = /^\d{4}-\d\d-\d\d$/;
 
@@ -45,10 +45,11 @@ export function WeeklyView() {
     setBusy('');
   };
   const where = (r) => r.wd + '|' + r.batch, order = (a, b) => (a.wd === '' ? -1 : (a.wd + 6) % 7) - (b.wd === '' ? -1 : (b.wd + 6) % 7) || a.batch.localeCompare(b.batch) || a.start - b.start;
+  const modeOf = (r) => (r.cid !== '' ? C[r.cid].mode : r.batch ? (r.batch[0] === 'O' ? 'OJT' : 'Regular') : r.wd === 0 || r.wd === 6 ? 'OJT' : 'Regular');
   const len = (r) => (C[r.cid].ty === 'P' ? r.d : 1);
   const set = (k, ch) => setRows(rows.map((r) => (r.k === k ? { ...r, ...ch } : r)));
-  const addRow = () => setRows([...rows, { k: 'm' + Date.now(), wd: day === '' ? 1 : +day, batch, d: 1, start: 0, cid: '', room: '', fac: '', text: '', unsure: false }]);
-  const problem = (r) => (r.wd === '' ? 'choose the day' : r.cid === '' ? 'choose the subject' : !r.room ? 'choose the room' : !fits(r.start, len(r)) ? 'goes past the last lecture' : '');
+  const addRow = () => { const r = { k: 'm' + Date.now(), wd: day === '' ? 1 : +day, batch, d: 1, cid: '', room: '', fac: '', text: '', unsure: false }; setRows([...rows, { ...r, start: starts(1, modeOf(r))[0] }]); };
+  const problem = (r) => (r.wd === '' ? 'choose the day' : r.cid === '' ? 'choose the subject' : !r.room ? 'choose the room' : !fits(r.start, 1, modeOf(r)) ? 'weekday classes start at 9:50' : !fits(r.start, len(r), modeOf(r)) ? 'goes past the last lecture' : '');
 
   const plan = useMemo(() => {
     const p = { dates: [], skipped: [], add: [], same: 0, old: [], clashes: [] };
@@ -117,7 +118,7 @@ export function WeeklyView() {
           <td data-l="In the photo" className="left ttl">{r.text || 'added by hand'}{(p || r.unsure) && <><br /><small className="err">{p || 'please check'}</small></>}{r.guess && <><br /><small>room is a suggestion</small></>}</td>
           <td data-l="Subject"><select value={r.cid} className="subj" onChange={(e) => set(r.k, { cid: e.target.value === '' ? '' : +e.target.value, d: e.target.value === '' ? 1 : dur(C[e.target.value]), unsure: false })}><option value="">- choose -</option>
             {C.filter((x) => !r.batch || x.b === r.batch || x.id === r.cid).map((x) => <option key={x.id} value={x.id}>{BS[x.b]} - {x.name}</option>)}</select></td>
-          <td data-l="Start"><select value={r.start} onChange={(e) => set(r.k, { start: +e.target.value })}>{SLOTS.map((s, i) => <option key={i} value={i}>{i + 1}: {s}</option>)}</select>{c && c.ty === 'P' && <> <select aria-label="Length" value={r.d} onChange={(e) => set(r.k, { d: +e.target.value })}><Opts list={[[1, '1 lecture'], [2, '2 lectures'], [3, '3 lectures']]} /></select></>}</td>
+          <td data-l="Start"><select value={r.start} onChange={(e) => set(r.k, { start: +e.target.value })}>{SLOTS.map((s, i) => (fits(i, 1, modeOf(r)) ? <option key={i} value={i}>{slotName(i, modeOf(r))}</option> : i === r.start && <option key={i} value={i}>{s}</option>))}</select>{c && c.ty === 'P' && <> <select aria-label="Length" value={r.d} onChange={(e) => set(r.k, { d: +e.target.value })}><Opts list={[[1, '1 lecture'], [2, '2 lectures'], [3, '3 lectures']]} /></select></>}</td>
           <td data-l="Room"><select value={r.room} onChange={(e) => set(r.k, { room: e.target.value, guess: false })}><option value="">-</option><Opts list={ROOMS} /></select></td>
           <td data-l="Faculty"><select value={r.fac} onChange={(e) => set(r.k, { fac: e.target.value })}><option value="">{c ? `${c.f} (usual)` : 'usual'}</option><Opts list={FAC} /></select></td>
           <td className="act"><button className="b" onClick={() => setRows(rows.filter((x) => x.k !== r.k))}>Remove</button></td></tr>); })}

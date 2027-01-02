@@ -1,18 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { useD, Opts } from './views.jsx';
-import { BS, SLOTS, nice, fits, toStored, conflicts, loadCheck, ROOMS } from './lib.js';
+import { BS, LUNCH, nice, fits, starts, slotName, lectNo, toStored, conflicts, loadCheck, ROOMS } from './lib.js';
 import { fullExcel } from './excel.js';
 
 export function EditView() {
   const { D, me, mutate } = useD(); const { C, byDate, dates, days, fOf, FAC } = D;
   const [mode, setMode] = useState('Regular'); const [date, setDate] = useState(dates.Regular[0]); const [msg, setMsg] = useState('');
   const [chk, setChk] = useState(null); const [mv, setMv] = useState('');
-  const [add, setAdd] = useState({ c: '', s: 0, r: ROOMS[0], f: '' });
+  const [add, setAdd] = useState({ c: '', s: '', r: ROOMS[0], f: '' });
   const [sel, setSel] = useState([]); const [ed, setEd] = useState(null); const [busy, setBusy] = useState(false); // ticked ids; row being edited
   useEffect(() => { setSel([]); setEd(null); }, [date]);
   const ds = Array.from(new Set([...days[mode], date])).sort();
   const ss = (byDate[date] || []).slice().sort((a, b) => a[2] - b[2] || C[a[0]].b.localeCompare(C[b[0]].b));
   const cs = C.filter((c) => c.mode === mode); const addC = add.c !== '' && cs.some((c) => c.id === +add.c) ? +add.c : cs[0].id;
+  const addS = add.s !== '' && fits(add.s, 1, mode) ? add.s : starts(1, mode)[0]; // the first lecture of the day until one is chosen
   const picked = ss.filter((x) => sel.includes(x[6])).map((x) => x[6]);
   const values = (x) => ({ start: x[2], room: x[4], fac: fOf(x), date: x[1] });
   const startEdit = (x) => setEd({ id: x[6], old: values(x), now: values(x) });
@@ -54,18 +55,18 @@ export function EditView() {
     <div className="wrap"><table className="cards"><tbody>
       <tr className="head"><th>Select</th><th>Batch</th><th>Subject</th><th>Start lecture</th><th>Room</th><th>Faculty</th><th>{ed ? 'Move to date' : 'Date'}</th><th>Action</th></tr>
       {ss.map((x) => {
-        const c = C[x[0]], d = x[3], st = SLOTS.map((s, p) => p).filter((p) => fits(p, d));
+        const c = C[x[0]], d = x[3], st = starts(d, c.mode);
         return (<tr key={x[6]} className={c.ty === 'P' ? 'lab' : ''}>
           <td data-l="Select"><input type="checkbox" aria-label={'Select ' + BS[c.b] + ' ' + c.name} checked={sel.includes(x[6])} onChange={(e) => setSel(e.target.checked ? [...sel, x[6]] : sel.filter((i) => i !== x[6]))} /></td>
           <td data-l="Batch">{BS[c.b]}</td><td className="left ttl">{c.name}<br /><small>{d} lecture{d > 1 ? 's' : ''}</small></td>
           {ed && ed.id === x[6] ? <>
-          <td data-l="Start"><select value={ed.now.start} onChange={(e) => change('start', +e.target.value)}>{st.map((p) => <option key={p} value={p}>{p + 1}: {SLOTS[p]}{d > 1 ? ` (+${d - 1})` : ''}</option>)}</select></td>
+          <td data-l="Start"><select value={ed.now.start} onChange={(e) => change('start', +e.target.value)}>{st.map((p) => <option key={p} value={p}>{slotName(p, c.mode)}{d > 1 ? ` (+${d - 1})` : ''}</option>)}</select></td>
           <td data-l="Room"><select value={ed.now.room} onChange={(e) => change('room', e.target.value)}><Opts list={ROOMS} /></select></td>
           <td data-l="Faculty"><select value={ed.now.fac} onChange={(e) => change('fac', e.target.value)}><Opts list={FAC} /></select></td>
           <td data-l="Move to"><input type="date" value={ed.now.date} onChange={(e) => change('date', e.target.value)} /></td>
           <td className="act"><button className="b" disabled={busy} onClick={save}>Save</button> <button className="b" disabled={busy} onClick={() => setEd(null)}>Cancel</button></td>
           </> : <>
-          <td data-l="Start">{x[2] + 1}: {SLOTS[x[2]]}{d > 1 ? ` (+${d - 1})` : ''}</td><td data-l="Room">{x[4]}</td><td data-l="Faculty">{fOf(x)}</td><td data-l="Date">{nice(x[1])}</td>
+          <td data-l="Start">{slotName(x[2], c.mode)}{d > 1 ? ` (+${d - 1})` : ''}</td><td data-l="Room">{x[4]}</td><td data-l="Faculty">{fOf(x)}</td><td data-l="Date">{nice(x[1])}</td>
           <td className="act"><button className="b" onClick={() => startEdit(x)}>Edit</button> <button className="b" onClick={() => del(x)}>Delete</button></td>
           </>}</tr>);
       })}
@@ -73,12 +74,12 @@ export function EditView() {
     <h3>Add a session on this date</h3>
     <div className="bar">
       <select value={addC} onChange={(e) => setAdd({ ...add, c: e.target.value })}>{cs.map((c) => <option key={c.id} value={c.id}>{BS[c.b] + ' - ' + c.name}</option>)}</select>
-      <select value={add.s} onChange={(e) => setAdd({ ...add, s: +e.target.value })}>{SLOTS.map((s, p) => <option key={p} value={p}>{p + 1}: {s}</option>)}</select>
+      <select value={addS} onChange={(e) => setAdd({ ...add, s: +e.target.value })}>{starts(1, mode).map((p) => <option key={p} value={p}>{slotName(p, mode)}</option>)}</select>
       <select value={add.r} onChange={(e) => setAdd({ ...add, r: e.target.value })}><Opts list={ROOMS} /></select>
       <select value={add.f} onChange={(e) => setAdd({ ...add, f: e.target.value })}><option value="">Faculty as per course</option>{FAC.map((f) => <option key={f}>{f}</option>)}</select>
-      <button className="b" onClick={() => mutate('/api/edit', { op: 'add', cid: addC, date, start: toStored(add.s), room: add.r, fac: add.f || null })}>Add</button>
+      <button className="b" onClick={() => mutate('/api/edit', { op: 'add', cid: addC, date, start: toStored(addS), room: add.r, fac: add.f || null })}>Add</button>
     </div>
-    <p className="note">Practicals add 2 consecutive lectures, React Native 3. 12:35 - 1:25 (lecture 4) is the lunch break for divisions without a class then.</p>
+    <p className="note">Practicals add 2 consecutive lectures, React Native 3. 12:35 - 1:25 (lecture {lectNo(LUNCH, mode)}) is the lunch break for divisions without a class then.</p>
     <h3>Whole day</h3>
     <div className="bar">Move all sessions of this day to <input type="date" value={mv} onChange={(e) => setMv(e.target.value)} /><button className="b" onClick={moveDay}>Move day</button>
       <button className="b" onClick={() => { if (confirm('Delete ALL sessions on ' + nice(date) + '? (use for a new holiday or event)')) mutate('/api/edit', { op: 'cancelday', date }); }}>Cancel this day (holiday/event)</button></div>
