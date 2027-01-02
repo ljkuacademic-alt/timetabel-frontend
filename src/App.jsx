@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, AuthError } from './api.js';
-import { derive } from './lib.js';
+import { derive, fromStored } from './lib.js';
 import { DayView, BatchView, FacView, TrackView, ReportView } from './views.jsx';
 import { EditView } from './edit.jsx';
 import { WeeklyView } from './weekly.jsx';
@@ -101,7 +101,7 @@ export default function App() {
     return () => { if (es) es.close(); clearInterval(poll); document.removeEventListener('visibilitychange', vis); window.removeEventListener('focus', vis); setLive(false); };
   }, [auth, load, handle]);
 
-  const D = useMemo(() => (meta && st ? derive(meta, st.sess, { done: st.done, sub: st.sub, doneBy: st.doneBy || {} }) : null), [meta, st]);
+  const D = useMemo(() => (meta && st ? derive(meta, st.sess.map((x) => { const y = [...x]; y[2] = fromStored(x[2]); return y; }), { done: st.done, sub: st.sub, doneBy: st.doneBy || {} }) : null), [meta, st]);
 
   if (!meta || auth === 'checking') return <><Head /><main>{boot}</main></>;
   if (auth === 'out' || !st) return <><Head /><main><Login fac={meta.fac} onDone={async () => { await load(true); setAuth('in'); }} /></main></>;

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useD, Opts } from './views.jsx';
-import { BS, SLOTS, nice, conflicts, loadCheck, ROOMS } from './lib.js';
+import { BS, SLOTS, nice, fits, toStored, conflicts, loadCheck, ROOMS } from './lib.js';
 import { fullExcel } from './excel.js';
 
 export function EditView() {
@@ -20,6 +20,7 @@ export function EditView() {
   const save = async () => {
     const fields = Object.fromEntries(Object.entries(ed.now).filter(([k, v]) => v !== ed.old[k]));
     if (!Object.keys(fields).length) { setEd(null); return; }
+    if (fields.start !== undefined) fields.start = toStored(fields.start);
     if (fields.date !== undefined && !/^\d{4}-\d\d-\d\d$/.test(fields.date)) { alert('Pick a valid date'); return; }
     setBusy(true); const j = await mutate('/api/edit', { op: 'update', id: ed.id, fields }); setBusy(false);
     if (j) { setEd(null); setMsg(fields.date ? `Moved to ${nice(fields.date)}. Use the date box to open that day.` : 'Changes saved.'); }
@@ -53,7 +54,7 @@ export function EditView() {
     <div className="wrap"><table className="cards"><tbody>
       <tr className="head"><th>Select</th><th>Batch</th><th>Subject</th><th>Start lecture</th><th>Room</th><th>Faculty</th><th>{ed ? 'Move to date' : 'Date'}</th><th>Action</th></tr>
       {ss.map((x) => {
-        const c = C[x[0]], d = x[3], st = SLOTS.map((s, p) => p).filter((p) => p + d <= 7 && !(p < 3 && 3 < p + d));
+        const c = C[x[0]], d = x[3], st = SLOTS.map((s, p) => p).filter((p) => fits(p, d));
         return (<tr key={x[6]} className={c.ty === 'P' ? 'lab' : ''}>
           <td data-l="Select"><input type="checkbox" aria-label={'Select ' + BS[c.b] + ' ' + c.name} checked={sel.includes(x[6])} onChange={(e) => setSel(e.target.checked ? [...sel, x[6]] : sel.filter((i) => i !== x[6]))} /></td>
           <td data-l="Batch">{BS[c.b]}</td><td className="left ttl">{c.name}<br /><small>{d} lecture{d > 1 ? 's' : ''}</small></td>
@@ -75,9 +76,9 @@ export function EditView() {
       <select value={add.s} onChange={(e) => setAdd({ ...add, s: +e.target.value })}>{SLOTS.map((s, p) => <option key={p} value={p}>{p + 1}: {s}</option>)}</select>
       <select value={add.r} onChange={(e) => setAdd({ ...add, r: e.target.value })}><Opts list={ROOMS} /></select>
       <select value={add.f} onChange={(e) => setAdd({ ...add, f: e.target.value })}><option value="">Faculty as per course</option>{FAC.map((f) => <option key={f}>{f}</option>)}</select>
-      <button className="b" onClick={() => mutate('/api/edit', { op: 'add', cid: addC, date, start: add.s, room: add.r, fac: add.f || null })}>Add</button>
+      <button className="b" onClick={() => mutate('/api/edit', { op: 'add', cid: addC, date, start: toStored(add.s), room: add.r, fac: add.f || null })}>Add</button>
     </div>
-    <p className="note">Practicals add 2 consecutive lectures, React Native 3. Choose a start lecture that fits before or after lunch.</p>
+    <p className="note">Practicals add 2 consecutive lectures, React Native 3. 12:35 - 1:25 (lecture 4) is the lunch break for divisions without a class then.</p>
     <h3>Whole day</h3>
     <div className="bar">Move all sessions of this day to <input type="date" value={mv} onChange={(e) => setMv(e.target.value)} /><button className="b" onClick={moveDay}>Move day</button>
       <button className="b" onClick={() => { if (confirm('Delete ALL sessions on ' + nice(date) + '? (use for a new holiday or event)')) mutate('/api/edit', { op: 'cancelday', date }); }}>Cancel this day (holiday/event)</button></div>

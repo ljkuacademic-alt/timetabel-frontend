@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useD, Opts } from './views.jsx';
 import { api, AuthError } from './api.js';
-import { BS, SLOTS, DOW, ROOMS, CLSR, LABR, isLab, nice, pd, fd, dur, derive, conflicts } from './lib.js';
+import { BS, SLOTS, DOW, ROOMS, CLSR, LABR, isLab, nice, pd, fd, dur, derive, conflicts, fits, toStored, fromStored } from './lib.js';
 
 const WD = [1, 2, 3, 4, 5, 6, 0]; const ISO = /^\d{4}-\d\d-\d\d$/;
-const fits = (p, d) => p + d <= 7 && !(p < 3 && 3 < p + d);
 
 /** Turns the photo by quarter turns and makes it small enough to send while keeping the text readable. */
 async function shrink(file, turn) {
@@ -38,7 +37,7 @@ export function WeeklyView() {
     try {
       const j = await api('/api/admin/photo', { image: pic, batch: batch || null, day: day === '' ? null : +day });
       if (!Array.isArray(j.rows)) throw new Error('The photo could not be read. Try again.');
-      const got = j.rows.map((r, i) => ({ ...r, k: 'p' + Date.now() + i, photo: true, wd: r.wd ?? '', batch: r.batch || '', cid: r.cid ?? '', room: r.room || '', fac: r.fac || '' }));
+      const got = j.rows.map((r, i) => ({ ...r, start: fromStored(r.start), k: 'p' + Date.now() + i, photo: true, wd: r.wd ?? '', batch: r.batch || '', cid: r.cid ?? '', room: r.room || '', fac: r.fac || '' }));
       const fresh = got.filter((r) => !r.faint), again = new Set(got.map(where)), stay = (r) => !r.photo || !again.has(where(r)); // reading the same page again replaces its rows, other days stay
       setRows([...rows.filter(stay), ...fresh].sort(order)); setFaint([...faint.filter(stay), ...got.filter((r) => r.faint)].sort(order)); setNotes(j.notes || []);
       setMsg(`Found ${fresh.length} weekly classes. Compare every row with the photo before saving. You can then read the photo of the next day; these rows stay.`);
@@ -49,7 +48,7 @@ export function WeeklyView() {
   const len = (r) => (C[r.cid].ty === 'P' ? r.d : 1);
   const set = (k, ch) => setRows(rows.map((r) => (r.k === k ? { ...r, ...ch } : r)));
   const addRow = () => setRows([...rows, { k: 'm' + Date.now(), wd: day === '' ? 1 : +day, batch, d: 1, start: 0, cid: '', room: '', fac: '', text: '', unsure: false }]);
-  const problem = (r) => (r.wd === '' ? 'choose the day' : r.cid === '' ? 'choose the subject' : !r.room ? 'choose the room' : !fits(r.start, len(r)) ? 'does not fit before/after lunch' : '');
+  const problem = (r) => (r.wd === '' ? 'choose the day' : r.cid === '' ? 'choose the subject' : !r.room ? 'choose the room' : !fits(r.start, len(r)) ? 'goes past the last lecture' : '');
 
   const plan = useMemo(() => {
     const p = { dates: [], skipped: [], add: [], same: 0, old: [], clashes: [] };
@@ -88,7 +87,7 @@ export function WeeklyView() {
   const save = async () => {
     if (!confirm(`Add ${plan.add.length} classes on ${plan.dates.length} dates, from ${nice(from)} to ${nice(to)}?` + (plan.old.length ? `\n\n${plan.old.length} existing classes of these batches on those dates will be DELETED first.` : '') + (plan.clashes.length ? `\n\nThis creates ${clashes.length} clashes or limit problems.` : ''))) return;
     setBusy('save');
-    const j = await mutate('/api/edit', { op: 'weekly', from, to, replace, skip: plan.skipped, rows: rows.map((r) => ({ cid: +r.cid, wd: r.wd, start: r.start, d: len(r), room: r.room, fac: r.fac || null })) });
+    const j = await mutate('/api/edit', { op: 'weekly', from, to, replace, skip: plan.skipped, rows: rows.map((r) => ({ cid: +r.cid, wd: r.wd, start: toStored(r.start), d: len(r), room: r.room, fac: r.fac || null })) });
     setBusy(''); if (j) { setRows([]); setFaint([]); setNotes([]); setPic(''); setMsg(`Saved: ${plan.add.length} classes added${plan.old.length ? `, ${plan.old.length} old classes removed` : ''}.`); }
   };
 

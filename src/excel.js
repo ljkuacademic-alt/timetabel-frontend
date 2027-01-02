@@ -1,8 +1,9 @@
 // Timetable downloads in the college's printed format (10 lectures, Break in red, footer for display date).
-import { SLOTS, DOW, MON, BR, BS, pd, code, weekDates, download } from './lib.js';
+import { SLOTS, LUNCH, DOW, MON, BR, BS, pd, code, weekDates, download } from './lib.js';
 
-const ROWS = ['8:00 - 8:50', '8:55 - 9:45', SLOTS[0], SLOTS[1], SLOTS[2], '12:35 - 1:25', SLOTS[3], SLOTS[4], SLOTS[5], SLOTS[6]];
-const SLOT_OF = [null, null, 0, 1, 2, null, 3, 4, 5, 6]; const BREAK = 5; // printed row -> lecture in this system
+const ROWS = ['8:00 - 8:50', '8:55 - 9:45', ...SLOTS]; const FIRST = 2; // the printed page starts two lectures before this system
+/** The lecture a column has free in the middle of its day: 12:35 if possible, otherwise 11:40 or 1:30. */
+const breakOf = (list) => [LUNCH, LUNCH - 1, LUNCH + 1].find((p) => !list.some((x) => x[2] <= p && p < x[2] + x[3]) && list.some((x) => x[2] < p) && list.some((x) => x[2] > p));
 const ORDER = { Regular: ['R1', 'R2', 'R3', 'R5', 'R4'], OJT: BR.OJT };
 const HEAD = { R1: 'IMCA - 8 (AI-ML) - A', R2: 'IMCA - 8 (AI-ML) - B', R3: 'IMCA - 8 (CS)', R4: 'IMSC - 8 (AI/ML)', R5: 'IMSC - 8 (R)', O1: 'IMCA + IMSC - 8 (AI/ML) OJT', O2: 'IMCA - 8 (CS) OJT', O3: 'IMSC - 8 (R) OJT' };
 const DAY = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
@@ -19,8 +20,8 @@ const tr = (cells, h = 32) => `<tr height="${h}" style="height:${h * 0.75}pt">${
 function page({ date, day, group, cols, cell }) {
   const n = cols.length + 2, wide = (t) => tr(td(t, { span: n, bold: true }));
   const body = ROWS.map((time, i) => {
-    const p = SLOT_OF[i], at = cols.map(({ list }) => (p === null ? [] : list.filter((x) => x[2] <= p && p < x[2] + x[3]).map(cell)));
-    const cells = cols.map(({ list }, k) => (i === BREAK && list.some((x) => x[2] < 3) && list.some((x) => x[2] >= 3)
+    const p = i - FIRST, at = cols.map(({ list }) => (p < 0 ? [] : list.filter((x) => x[2] <= p && p < x[2] + x[3]).map(cell)));
+    const cells = cols.map(({ list }, k) => (p >= 0 && breakOf(list) === p
       ? td('Break', { bold: true, style: 'background:#FF3300;color:#FFFFFF;' }) : td(at[k].join(' / '), { style: 'white-space:normal;' }))); // two classes at once are both shown
     return tr(td(i + 1, { bold: true }) + td(time, { bold: true }) + cells.join(''), 32 + 22 * Math.max(0, ...at.map((a) => a.length - 1)));
   }).join('');

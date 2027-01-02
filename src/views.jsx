@@ -1,6 +1,6 @@
 import React, { useContext, useRef, useState } from 'react';
 import { Ctx } from './App.jsx';
-import { BR, BS, SLOTS, MON, mondays, nice, code, weekDates, timeRange, dlXLS, pct, facRows, report, courseTotals, lectures } from './lib.js';
+import { BR, BS, SLOTS, MON, mondays, nice, code, weekDates, timeRange, dlXLS, pct, facRows, report, courseTotals, lectures, isLunch } from './lib.js';
 import { dayExcel, batchExcel, facultyExcel } from './excel.js';
 
 export const useD = () => useContext(Ctx);
@@ -9,7 +9,7 @@ export function Opts({ list, label }) {
   return list.map((x) => { const v = Array.isArray(x) ? x[0] : x, l = Array.isArray(x) ? x[1] : x; return <option key={v} value={v}>{label ? label(l) : l}</option>; });
 }
 const cellClass = (c) => 'cell' + (c.ty === 'P' ? ' lab' : '');
-const Lunch = ({ span }) => <tr><td className="lunch" colSpan={span}>LUNCH BREAK 12:30 - 1:30</td></tr>;
+const Lunch = ({ span }) => <tr><td><b>4</b></td><td className="lunch" colSpan={span - 1}>LUNCH BREAK 12:30 - 1:30</td></tr>;
 const Slot = ({ p }) => <><td><b>{p + 1}</b></td><td className="stick time"><b>{SLOTS[p]}</b></td></>;
 function Toolbar({ children, onExcel }) {
   return (
@@ -25,10 +25,10 @@ export function DayView() {
   const [mode, setMode] = useState('Regular'); const [date, setDate] = useState(dates.Regular[0]);
   const list = days[mode]; const cur = list.includes(date) ? date : list[0];
   const step = (n) => { const i = list.indexOf(cur) + n; if (i >= 0 && i < list.length) setDate(list[i]); };
-  const bs = BR[mode], ss = byDate[cur] || [], occ = {}, n = lectures(ss);
+  const bs = BR[mode], ss = byDate[cur] || [], occ = {};
   const rows = [];
-  for (let p = 0; p < n; p++) {
-    if (p === 3) rows.push(<Lunch key="l" span={2 + bs.length} />);
+  for (const p of lectures(ss)) {
+    if (isLunch(p, ss)) { rows.push(<Lunch key="l" span={2 + bs.length} />); continue; }
     rows.push(<tr key={p}><Slot p={p} />{bs.map((b) => {
       if (occ[b + p]) return null;
       const x = ss.find((y) => C[y[0]].b === b && y[2] === p);
@@ -56,9 +56,9 @@ export function DayView() {
 export function BatchView() {
   const { D } = useD(); const { C, byDate, fOf, BN } = D;
   const [b, setB] = useState('R1'); const [week, setWeek] = useState('2027-01-18');
-  const mode = b[0] === 'R' ? 'Regular' : 'OJT', ds = weekDates(week, mode), occ = {}, rows = [], n = lectures(ds.flatMap((d) => byDate[d] || []).filter((x) => C[x[0]].b === b));
-  for (let p = 0; p < n; p++) {
-    if (p === 3) rows.push(<Lunch key="l" span={2 + ds.length} />);
+  const mode = b[0] === 'R' ? 'Regular' : 'OJT', ds = weekDates(week, mode), occ = {}, rows = [], ss = ds.flatMap((d) => byDate[d] || []).filter((x) => C[x[0]].b === b);
+  for (const p of lectures(ss)) {
+    if (isLunch(p, ss)) { rows.push(<Lunch key="l" span={2 + ds.length} />); continue; }
     rows.push(<tr key={p}><Slot p={p} />{ds.map((d) => {
       if (occ[d + p]) return null;
       const x = (byDate[d] || []).find((y) => C[y[0]].b === b && y[2] === p);
@@ -82,7 +82,7 @@ export function BatchView() {
 export function FacView() {
   const { D, me } = useD(); const { C, byDate, fOf, FAC } = D;
   const [f, setF] = useState(FAC.includes(me.name) ? me.name : FAC[0]); const [week, setWeek] = useState('2027-01-18');
-  const ds = weekDates(week, null), n = lectures(ds.flatMap((d) => byDate[d] || []).filter((x) => fOf(x) === f));
+  const ds = weekDates(week, null), ss = ds.flatMap((d) => byDate[d] || []).filter((x) => fOf(x) === f);
   return (<>
     <Toolbar onExcel={() => facultyExcel(D, f, week)}>
       <select value={f} onChange={(e) => setF(e.target.value)}><Opts list={FAC} /></select>
@@ -91,16 +91,13 @@ export function FacView() {
     <div className="wrap"><table><tbody>
       <tr><th className="title" colSpan={2 + ds.length}>{f} - personal timetable, week of {nice(week)}</th></tr>
       <tr><th>Lect</th><th className="stick">Time</th>{ds.map((d) => <th key={d}>{nice(d)}</th>)}</tr>
-      {[...Array(n).keys()].map((p) => (
-        <React.Fragment key={p}>
-          {p === 3 && <Lunch span={2 + ds.length} />}
-          <tr><Slot p={p} />{ds.map((d) => {
+      {lectures(ss).map((p) => (isLunch(p, ss) ? <Lunch key={p} span={2 + ds.length} /> :
+          <tr key={p}><Slot p={p} />{ds.map((d) => {
             const x = (byDate[d] || []).find((y) => fOf(y) === f && y[2] <= p && p < y[2] + y[3]);
             if (!x) return <td key={d} className={'cell' + (byDate[d] ? '' : ' off')} />;
             const c = C[x[0]];
             return <td key={d} className={cellClass(c)}>{code(c)} {BS[c.b]} [{x[4]}]</td>;
-          })}</tr>
-        </React.Fragment>))}
+          })}</tr>))}
     </tbody></table></div>
     <p className="note">Mon-Fri are regular classes, Sat-Sun are OJT.</p>
   </>);
