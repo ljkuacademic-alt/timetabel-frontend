@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useD, Opts } from './views.jsx';
-import { BS, LUNCH, nice, fits, starts, slotName, lectNo, toStored, conflicts, loadCheck, ROOMS } from './lib.js';
+import { BR, BS, LUNCH, nice, fits, starts, slotName, lectNo, durAfter, toStored, conflicts, loadCheck, ROOMS } from './lib.js';
 import { fullExcel } from './excel.js';
 
 export function EditView() {
@@ -15,11 +15,16 @@ export function EditView() {
   const cs = C.filter((c) => c.mode === mode); const addC = add.c !== '' && cs.some((c) => c.id === +add.c) ? +add.c : cs[0].id;
   const addS = add.s !== '' && fits(add.s, 1, mode) ? add.s : starts(1, mode)[0]; // the first lecture of the day until one is chosen
   const picked = ss.filter((x) => sel.includes(x[6])).map((x) => x[6]);
-  const values = (x) => ({ start: x[2], room: x[4], fac: fOf(x), date: x[1] });
+  const values = (x) => ({ batch: C[x[0]].b, cid: x[0], start: x[2], room: x[4], fac: fOf(x), date: x[1] });
   const startEdit = (x) => setEd({ id: x[6], old: values(x), now: values(x) });
   const change = (field, v) => setEd({ ...ed, now: { ...ed.now, [field]: v } });
+  /** Another subject brings its usual faculty; going back to the old subject brings back the old faculty. */
+  const pick = (batch, cid) => setEd({ ...ed, now: { ...ed.now, batch, cid, fac: cid === '' ? ed.now.fac : cid === ed.old.cid ? ed.old.fac : C[cid].f } });
+  const pickBatch = (b) => { const { name } = C[ed.now.cid === '' ? ed.old.cid : ed.now.cid], same = C.find((c) => c.b === b && c.name === name); pick(b, same ? same.id : ''); };
   const save = async () => {
-    const fields = Object.fromEntries(Object.entries(ed.now).filter(([k, v]) => v !== ed.old[k]));
+    const { old, now } = ed, other = now.cid !== old.cid; if (now.cid === '') { alert('Choose the subject'); return; }
+    // with another subject the faculty is always sent, otherwise the server takes the usual one
+    const fields = Object.fromEntries(Object.entries(now).filter(([k, v]) => k !== 'batch' && (v !== old[k] || (other && k === 'fac'))));
     if (!Object.keys(fields).length) { setEd(null); return; }
     if (fields.start !== undefined) fields.start = toStored(fields.start);
     if (fields.date !== undefined && !/^\d{4}-\d\d-\d\d$/.test(fields.date)) { alert('Pick a valid date'); return; }
@@ -55,17 +60,22 @@ export function EditView() {
     <div className="wrap"><table className="cards"><tbody>
       <tr className="head"><th>Select</th><th>Batch</th><th>Subject</th><th>Start lecture</th><th>Room</th><th>Faculty</th><th>{ed ? 'Move to date' : 'Date'}</th><th>Action</th></tr>
       {ss.map((x) => {
-        const c = C[x[0]], d = x[3], st = starts(d, c.mode);
-        return (<tr key={x[6]} className={c.ty === 'P' ? 'lab' : ''}>
+        const on = !!ed && ed.id === x[6], c = C[x[0]], n = on && ed.now.cid !== '' ? C[ed.now.cid] : c, d = n === c ? x[3] : durAfter(x[3], c, n); // n: the subject as edited
+        const st = starts(d, c.mode); if (on && !st.includes(ed.now.start)) st.push(ed.now.start); // too late for the new length: still shown, the server refuses it
+        return (<tr key={x[6]} className={n.ty === 'P' ? 'lab' : ''}>
           <td data-l="Select"><input type="checkbox" aria-label={'Select ' + BS[c.b] + ' ' + c.name} checked={sel.includes(x[6])} onChange={(e) => setSel(e.target.checked ? [...sel, x[6]] : sel.filter((i) => i !== x[6]))} /></td>
-          <td data-l="Batch">{BS[c.b]}</td><td className="left ttl">{c.name}<br /><small>{d} lecture{d > 1 ? 's' : ''}</small></td>
-          {ed && ed.id === x[6] ? <>
+          {on ? <>
+          <td data-l="Batch and subject" className="left ttl" colSpan={2}>
+            <select aria-label="Batch" className="fill" value={ed.now.batch} onChange={(e) => pickBatch(e.target.value)}><Opts list={BR[c.mode].map((b) => [b, BS[b]])} /></select>
+            <select aria-label="Subject" className="fill" value={ed.now.cid} onChange={(e) => pick(ed.now.batch, +e.target.value)}>{ed.now.cid === '' && <option value="" disabled>- choose the subject -</option>}<Opts list={C.filter((y) => y.b === ed.now.batch).map((y) => [y.id, y.name])} /></select>
+            {ed.now.cid === '' ? <small className="err">choose the subject</small> : <small>{d} lecture{d > 1 ? 's' : ''}</small>}</td>
           <td data-l="Start"><select value={ed.now.start} onChange={(e) => change('start', +e.target.value)}>{st.map((p) => <option key={p} value={p}>{slotName(p, c.mode)}{d > 1 ? ` (+${d - 1})` : ''}</option>)}</select></td>
           <td data-l="Room"><select value={ed.now.room} onChange={(e) => change('room', e.target.value)}><Opts list={ROOMS} /></select></td>
           <td data-l="Faculty"><select value={ed.now.fac} onChange={(e) => change('fac', e.target.value)}><Opts list={FAC} /></select></td>
           <td data-l="Move to"><input type="date" value={ed.now.date} onChange={(e) => change('date', e.target.value)} /></td>
           <td className="act"><button className="b" disabled={busy} onClick={save}>Save</button> <button className="b" disabled={busy} onClick={() => setEd(null)}>Cancel</button></td>
           </> : <>
+          <td data-l="Batch">{BS[c.b]}</td><td className="left ttl">{c.name}<br /><small>{d} lecture{d > 1 ? 's' : ''}</small></td>
           <td data-l="Start">{slotName(x[2], c.mode)}{d > 1 ? ` (+${d - 1})` : ''}</td><td data-l="Room">{x[4]}</td><td data-l="Faculty">{fOf(x)}</td><td data-l="Date">{nice(x[1])}</td>
           <td className="act"><button className="b" onClick={() => startEdit(x)}>Edit</button> <button className="b" onClick={() => del(x)}>Delete</button></td>
           </>}</tr>);

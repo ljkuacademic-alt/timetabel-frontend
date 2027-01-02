@@ -31,6 +31,8 @@ export const nice = (s) => { const d = pd(s); return DOW[d.getDay()] + ' ' + Str
 export const code = (c) => c.short.replace(' - LAB', '') + (c.ty === 'P' ? '-Pr' : '-Th');
 export const isLab = (c) => c.ty === 'P' && c.units % 2 === 0 && !c.name.startsWith('Mobile Application');
 export const dur = (c) => (c.ty === 'T' ? 1 : c.name.startsWith('Mobile Application') ? 3 : 2);
+/** Length of a class that gets another subject: the usual length of the new one, but a practical length chosen by hand stays. Same rule as on the server. */
+export const durAfter = (d, from, to) => (from.ty === 'P' && to.ty === 'P' && d !== dur(from) ? d : dur(to));
 export const pct = (k, a) => (a ? Math.round((100 * k) / a) + '%' : '');
 export const timeRange = (x) => SLOTS[x[2]].split(' - ')[0] + '-' + SLOTS[x[2] + x[3] - 1].split(' - ')[1];
 export const mondays = (() => { const o = []; for (let d = new Date(2027, 0, 4); d <= new Date(2027, 4, 17); d.setDate(d.getDate() + 7)) o.push(fd(new Date(d))); return o; })();
